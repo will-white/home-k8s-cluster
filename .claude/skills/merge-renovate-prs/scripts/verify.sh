@@ -107,7 +107,13 @@ while :; do
   if [ "$ok" = 1 ]; then
     # Rollout looks fine; confirm Prometheus agrees. A firing/pending alert that names this
     # app means something the pod checks cannot see is wrong (2026-12-01: qbittorrent's VPN).
-    alerts="$("$(dirname "$0")/alerts.sh" -n "$ns" "$app" 2>&1)"; arc=$?
+    # A rollout itself raises transient *pending* alerts (KubePodNotReady, PodPendingTooLong …) that
+    # clear within a minute or two; give them a grace period and only fail if they persist.
+    for _ in 1 2 3 4 5 6; do
+      alerts="$("$(dirname "$0")/alerts.sh" -n "$ns" "$app" 2>&1)"; arc=$?
+      [ "$arc" = 1 ] || break
+      sleep 20
+    done
     if [ "$arc" = 1 ]; then
       echo "FAIL: alerts active for $ns/$app after rollout:"; printf '%s\n' "$alerts" | sed 's/^/  /'; exit 2
     elif [ "$arc" = 3 ]; then
