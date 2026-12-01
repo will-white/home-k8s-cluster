@@ -32,7 +32,11 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$ns" ] && [ -n "$app" ] || { echo "usage: verify.sh -n <ns> <app> [--chart v] [--image s] [--timeout s] [--label sel] [--commit sha]" >&2; exit 64; }
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-export KUBECONFIG="${KUBECONFIG:-$root/kubeconfig}"
+if [ -z "${KUBECONFIG:-}" ]; then
+  if [ -f "$root/kubeconfig" ]; then export KUBECONFIG="$root/kubeconfig"
+  elif [ -f "$HOME/.kube/config" ]; then export KUBECONFIG="$HOME/.kube/config"
+  else echo "verify.sh: no kubeconfig (set KUBECONFIG, or put one at $root/kubeconfig or ~/.kube/config)" >&2; exit 64; fi
+fi
 K="kubectl --request-timeout=10s"
 
 # The commit Flux must have applied before anything else counts: without it, a check

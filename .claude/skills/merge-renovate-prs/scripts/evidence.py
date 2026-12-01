@@ -61,6 +61,30 @@ CHART_APP_MAP = {  # chart name -> repo that releases its appVersion, when Chart
 }
 
 
+def find_kubeconfig(root):
+    """$KUBECONFIG, else <repo>/kubeconfig, else ~/.kube/config; None if none exists."""
+    for c in (os.environ.get("KUBECONFIG"), str(Path(root) / "kubeconfig"), str(Path.home() / ".kube" / "config")):
+        if c and Path(c.split(os.pathsep)[0]).exists():
+            return c
+    return None
+
+
+def preflight(no_cluster, root):
+    """Fail loudly instead of silently producing a degraded report (2026-12-01: no helm crashed 19
+    chart reports; no KUBECONFIG quietly meant every ledger row said cluster=skipped)."""
+    import shutil
+    missing = [t for t in ("git", "helm") if not shutil.which(t)]
+    problems = [f"{t} not found on PATH (needed for chart bumps)" for t in missing]
+    if not no_cluster:
+        if not shutil.which("kubectl"):
+            problems.append("kubectl not found (or pass --no-cluster)")
+        elif not find_kubeconfig(root):
+            problems.append("no kubeconfig ($KUBECONFIG, <repo>/kubeconfig, ~/.kube/config); export KUBECONFIG or pass --no-cluster")
+    if problems and not os.environ.get("EVIDENCE_ALLOW_DEGRADED"):
+        sys.exit("evidence.py preflight failed:\n  - " + "\n  - ".join(problems)
+                 + "\nFix these, or set EVIDENCE_ALLOW_DEGRADED=1 to continue with a degraded report.")
+
+
 def run(cmd, check=False, input=None):
     p = subprocess.run(cmd, capture_output=True, text=True, input=input)
     if check and p.returncode != 0:
@@ -744,8 +768,8 @@ class Evidence:
     def cluster_state(self, chart_info):
         if not self.cluster:
             return
-        kc = os.environ.get("KUBECONFIG") or str(self.root / "kubeconfig")
-        if not Path(kc).exists():
+        kc = find_kubeconfig(self.root)
+        if not kc:
             self.say("\n(cluster: no kubeconfig — skipped)")
             return
         env = dict(os.environ, KUBECONFIG=kc)
@@ -928,6 +952,7 @@ class Evidence:
         L = self.ledger
         pk = self.packages[0] if self.packages else {"name": "?", "cur": "", "new": ""}
         row = (f"| #{self.pr} | {pk['name']} {pk['cur']}→{pk['new']} | {L.get('kind')} | "
+               f"apps={','.join('/'.join(a) for a in self.apps) or '-'}{' MULTI-APP' if len(self.apps) > 1 else ''} "
                f"fluxdiff={','.join(L.get('fluxdiff', ['-']))} branch={L.get('fresh')} imm={L.get('immutable', 0)} | "
                f"notes={','.join(L.get('notes', ['-']))}" + (f" app={L['app']}" if "app" in L else "") + f" | signals={L.get('signals', 0)} xref={L.get('xref', 0)} locks={L.get('locks', 0)} | "
                f"cluster={L.get('cluster', 'skipped')}"
@@ -953,6 +978,7 @@ def main():
     if not repo:
         sys.exit("cannot determine repo; pass --repo owner/repo")
     base = a.out or os.path.join(scratch, "evidence", str(a.pr))
+    preflight(a.no_cluster, subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or ".")
     Evidence(a.pr, repo, Path(base), not a.no_cluster, gh).run_all()
 
 
