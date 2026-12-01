@@ -50,6 +50,7 @@ release, not the whole `current → new` range.
 | script | what it does |
 |---|---|
 | `evidence.py <pr>` | the whole §2 pass for one PR → markdown report + `LEDGER` row; writes notes/diffs under `$SCRATCH/evidence/<pr>/` |
+| `alerts.sh [-n <ns>] [<app>]` | active (firing/pending) Prometheus alerts, optionally for one app; exit 1 = some, 3 = Prometheus unreachable |
 | `verify.sh -n <ns> <app> [--chart v] [--image s] [--timeout s] [--label sel] [--commit sha]` | bounded post-merge wait (§8): the app's Kustomization applied the merge commit, HelmRelease Ready for its current generation + revision, pods Running/ready, image landed, no restarts |
 
 Both are read-only against the cluster and need only `git`, `python3`
@@ -401,6 +402,18 @@ owner's standing approval if the user wants faster feedback.
 If an upgrade fails with an immutable-field error, that is a RED you missed —
 stop, report, and don't "fix" it by deleting resources without approval (PVCs
 are user data; see AGENTS.md).
+
+**Alerts are part of verification.** `verify.sh` fails (exit 2) when an alert naming the
+app is firing or pending after the rollout, and the owner's phone gets the same alerts
+(Alertmanager → Pushover) — so an alert you ignore is one they will ask about.
+Before the wave run `scripts/alerts.sh` and note the baseline; after every merge (and at
+the end of the wave) run it again. A **new** alert stops the wave: diagnose it before
+merging anything else. Never read "pod Init / HelmRelease failed" as an unrelated blip.
+Every merge that changes a pod spec (even an unrelated sidecar image) restarts the pod and
+can expose latent breakage (qbittorrent, 2026-12-01: gluetun's baked PIA server list was
+stale, so the restart could not reconnect the VPN) — wait for the pod to be Ready with
+`verify.sh --label` instead of batching and moving on. Ready ≠ merged: include every app
+a PR touches (`apps:` in the evidence report), not just the first.
 
 ### Shell gotchas
 

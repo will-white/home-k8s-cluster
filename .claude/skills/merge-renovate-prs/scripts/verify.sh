@@ -14,7 +14,8 @@
 # matches any pod the pod checks are skipped with a WARN (pass --label).
 # Exit 1 on timeout, exit 2 on a detected failure (HelmRelease Ready=False with a
 # failure reason, CrashLoopBackOff, ImagePullBackOff). Prints the last events on
-# failure. Read-only; never reconciles.
+# failure. After a clean rollout it also asks Prometheus (scripts/alerts.sh): any firing or
+# pending alert naming the app turns the result into exit 2. Read-only; never reconciles.
 set -uo pipefail
 ns="" app="" chart="" image="" timeout=600 label="" commit=""
 while [ $# -gt 0 ]; do
@@ -100,6 +101,14 @@ while :; do
   esac
 
   if [ "$ok" = 1 ]; then
+    # Rollout looks fine; confirm Prometheus agrees. A firing/pending alert that names this
+    # app means something the pod checks cannot see is wrong (2026-12-01: qbittorrent's VPN).
+    alerts="$("$(dirname "$0")/alerts.sh" -n "$ns" "$app" 2>&1)"; arc=$?
+    if [ "$arc" = 1 ]; then
+      echo "FAIL: alerts active for $ns/$app after rollout:"; printf '%s\n' "$alerts" | sed 's/^/  /'; exit 2
+    elif [ "$arc" = 3 ]; then
+      echo "WARN: Prometheus unreachable — alert state for $ns/$app is UNKNOWN, not clean"
+    fi
     echo "OK: ks/${ks:-?} applied ${commit:0:8}; hr Ready rev=$hr_rev; pods:${label:+ ($label)}"
     [ -n "$pods" ] && printf '%s\n' "$pods" | awk -F'\t' '{print "  " $1 " " $2 " images=" $4}'
     [ -n "$label" ] || echo "  (pod checks skipped — no pods matched; pass --label)"
