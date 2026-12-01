@@ -67,6 +67,14 @@ forces the REST path. Its report header says which mode ran.
   remote from `git remote -v` (currently `will-white/new-cluster`; GitHub still
   shows `home-k8s-cluster` URLs — renamed). `export KUBECONFIG=$ROOT/kubeconfig`;
   `export SCRATCH=<scratchpad dir>`.
+- **Tools are required, not optional:** `evidence.py` now stops with a clear message when `helm`,
+  `kubectl` or a kubeconfig (`$KUBECONFIG`, `<repo>/kubeconfig`, `~/.kube/config`) is missing,
+  instead of printing `cluster=skipped`. Install what is missing (helm into `$SCRATCH/bin`),
+  or pass `--no-cluster` / `EVIDENCE_ALLOW_DEGRADED=1` and say so in the report.
+- **Keep a state file** (`$SCRATCH/state.json`: merged / verified / held / notes), updated after
+  every merge, so an interrupted run (gateway restart, timeout) resumes instead of guessing.
+- **Multi-app PRs:** the ledger row shows `apps=… MULTI-APP`. One image bump can touch several
+  workloads (alpine/k8s 1.37.3 touched node-fencer, qbittorrent and recyclarr); verify each.
 - Environment varies: devcontainer = fish + full toolchain; WSL = bash and
   `flux`/`kustomize`/`yq`/`jq` may be missing. `command -v gh helm kubectl python3`.
 - `gh api user -q .login` — confirm auth. If it fails: `! gh auth login -h github.com -s workflow`

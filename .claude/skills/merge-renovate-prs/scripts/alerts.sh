@@ -12,7 +12,10 @@ set -uo pipefail
 ns="" app=""
 while [ $# -gt 0 ]; do case "$1" in -n) ns="$2"; shift 2 ;; *) app="$1"; shift ;; esac; done
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-[ -n "${KUBECONFIG:-}" ] || ! [ -f "$root/kubeconfig" ] || export KUBECONFIG="$root/kubeconfig"
+if [ -z "${KUBECONFIG:-}" ]; then
+  if [ -f "$root/kubeconfig" ]; then export KUBECONFIG="$root/kubeconfig"
+  elif [ -f "$HOME/.kube/config" ]; then export KUBECONFIG="$HOME/.kube/config"; fi
+fi
 raw="$(kubectl get --raw '/api/v1/namespaces/observability/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=ALERTS%7Balertname!~%22Watchdog%7CInfoInhibitor%22%7D' --request-timeout=15s 2>/dev/null)" \
   || { echo "alerts: Prometheus unreachable — cannot confirm alert state" >&2; exit 3; }
 printf '%s' "$raw" | NS="$ns" APP="$app" python3 -c '
