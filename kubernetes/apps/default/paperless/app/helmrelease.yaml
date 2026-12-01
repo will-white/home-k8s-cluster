@@ -51,6 +51,11 @@ spec:
               # General Settings
               PAPERLESS_TIME_ZONE: ${TIMEZONE}
               PAPERLESS_URL: https://{{ .Release.Name }}.${SECRET_DOMAIN}
+              # Setting PAPERLESS_URL makes Django reject any other Host. Something in the
+              # cluster calls the Service by its internal name every minute and logged a
+              # DisallowedHost traceback each time; allow the in-cluster names (PAPERLESS_URL's
+              # own host is appended automatically).
+              PAPERLESS_ALLOWED_HOSTS: paperless.default.svc.cluster.local,paperless.default,paperless
               PAPERLESS_PORT: &port 8000
               PAPERLESS_SECRET_KEY:
                 valueFrom:
