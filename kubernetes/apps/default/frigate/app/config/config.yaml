@@ -154,3 +154,30 @@ cameras:
           roles:
             - record
             - audio
+  g400:
+    # Aqara G400 video doorbell (portrait 3:4). ch1 1536x2048 record,
+    # ch2 960x1280 detect, both H.264 + AAC.
+    detect:
+      enabled: true
+      width: 960
+      height: 1280
+      fps: 10
+    audio:
+      enabled: true
+      listen:
+        - bark
+        - speech
+        - yell
+    ffmpeg:
+      output_args:
+        record: preset-record-generic-audio-copy
+      inputs:
+        - path: rtsp://go2rtc.default.svc.cluster.local:8554/g400
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://go2rtc.default.svc.cluster.local:8554/g400_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+            - audio
