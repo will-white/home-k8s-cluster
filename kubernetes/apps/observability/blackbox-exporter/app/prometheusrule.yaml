@@ -1,0 +1,39 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-tls-expiry
+  namespace: observability
+spec:
+  groups:
+    - name: lab-tls-expiry
+      rules:
+        - alert: LabTLSCertExpiringSoon
+          expr: (probe_ssl_earliest_cert_expiry{probe="lab-tls"} - time()) < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "TLS cert on {{ $labels.instance }} expires in under 14 days"
+            description: >-
+              {{ $labels.instance }} serves a cert with {{ $value | humanizeDuration }} left.
+              Let's Encrypt certs renew at ~30 days left, so under 14 means the router's
+              ACME renewal (OPNsense acme-client, DNS-01 via its own copy of the Cloudflare
+              token) has been failing for ~2 weeks. Check /var/log/acmeclient/latest.log
+              on the router; 'invalid domain' = stale Cloudflare token. 14d leaves time to fix.
+        - alert: LabTLSCertExpiryCritical
+          expr: (probe_ssl_earliest_cert_expiry{probe="lab-tls"} - time()) < 3 * 86400
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "TLS cert on {{ $labels.instance }} expires in under 3 days"
+            description: "{{ $labels.instance }} has {{ $value | humanizeDuration }} left; LAN names will break (SEC_E_CERT_EXPIRED) and DoT clients may fail."
+        - alert: LabTLSProbeFailing
+          expr: probe_success{probe="lab-tls"} == 0
+          for: 2h
+          labels:
+            severity: warning
+          annotations:
+            summary: "TLS probe to {{ $labels.instance }} failing"
+            description: "The hourly TLS handshake probe has failed for 2h, so expiry can't be measured."

@@ -43,6 +43,12 @@ spec:
           timeout: 5s
           icmp:
             preferred_ip_protocol: ip4
+        tcp_tls:
+          prober: tcp
+          timeout: 5s
+          tcp:
+            preferred_ip_protocol: ip4
+            tls: true
         http_2xx:
           prober: http
           timeout: 5s
