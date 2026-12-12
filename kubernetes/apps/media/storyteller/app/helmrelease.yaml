@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: registry.gitlab.com/storyteller-platform/storyteller
-              tag: web-v2.14.23@sha256:1ae16005572519f56abac2d65ab879d20115cd257fde7e89cf739ea82aed4de3
+              tag: web-v2.14.26@sha256:034afa2001d2f6dc0eb7cd615aa269dfdfd01ec3b1c2c18af85b8b339eac63ed
             env:
               TZ: ${TIMEZONE}
               STORYTELLER_DATA_DIR: /data
