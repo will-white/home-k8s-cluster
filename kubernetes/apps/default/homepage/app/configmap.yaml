@@ -67,14 +67,6 @@ data:
             href: https://s3.${SECRET_DOMAIN}
             icon: minio.png
             description: S3 object storage
-        - Portainer:
-            href: https://portainer.${SECRET_DOMAIN}
-            icon: portainer.png
-            description: Docker management
-        - Netboot:
-            href: https://netboot.${SECRET_DOMAIN}
-            icon: netboot.png
-            description: PXE boot server
   settings.yaml: |
     title: Dashboard
     favicon: https://github.com/walkxcode/dashboard-icons/blob/main/png/heimdall.png
