@@ -101,6 +101,123 @@ spec:
           for: 10m
           labels:
             severity: warning
+        # Rules below use router_* metrics from sbin/router-health-metrics in the
+        # home-lab repo (opnsense/), and node_exporter on the router (N150 box).
+        - alert: OPNsenseHighTemperature
+          annotations:
+            summary: OPNsense CPU is at {{ $value }}°C
+            description: >-
+              The N150 box is fanless-class hardware; sustained heat throttles routing.
+              Idle is about 28°C. Check airflow and what is loading the CPU.
+          expr: router_temperature_celsius{instance="opnsense"} > 80
+          for: 10m
+          labels:
+            severity: warning
+        - alert: OPNsenseHighCPU
+          annotations:
+            summary: OPNsense CPU has been above 80% for 15 minutes
+            description: >-
+              Routing at 1 Gbit normally keeps the four cores near 10%. Check Suricata,
+              the shaper and `top -SH` on the router.
+          expr: >-
+            1 - avg(rate(node_cpu_seconds_total{instance="opnsense",mode="idle"}[5m])) > 0.8
+          for: 15m
+          labels:
+            severity: warning
+        - alert: OPNsenseStateTableFilling
+          annotations:
+            summary: OPNsense pf state table is {{ $value | humanizePercentage }} full
+            description: >-
+              New connections are dropped when pf hits its hard limit (1.2M states).
+              Look for a scan or a runaway client with `pfctl -ss | awk` on the router.
+          expr: >-
+            router_pf_states{instance="opnsense"} / router_pf_states_limit{instance="opnsense"} > 0.6
+          for: 10m
+          labels:
+            severity: warning
+        - alert: OPNsenseInterfaceErrors
+          annotations:
+            summary: OPNsense {{ $labels.device }} is logging packet errors
+            description: >-
+              Receive or transmit errors on a physical port point at a bad cable, SFP or
+              duplex mismatch. Tolerates a handful (more than 10 in 10 minutes fires).
+          expr: >-
+            sum by (device) (
+              increase(node_network_receive_errs_total{instance="opnsense",device=~"igc.|ix."}[10m])
+              + increase(node_network_transmit_errs_total{instance="opnsense",device=~"igc.|ix."}[10m])
+            ) > 10
+          labels:
+            severity: warning
+        - alert: OPNsenseWANAddressChanged
+          annotations:
+            summary: The router's public IPv4 address changed
+            description: >-
+              The ISP gave a new WAN address. Anything that names the address (Plex
+              remote access on 32401, DDNS, firewall allow-lists) needs checking.
+          expr: changes(router_wan_address_info{instance="opnsense"}[10m]) > 0
+          labels:
+            severity: info
+        - alert: OPNsenseWANAddressMissing
+          annotations:
+            summary: The router has no WAN IPv4 address
+            description: >-
+              igc1 has no IPv4 address: the modem or ISP link is down or DHCP failed.
+          expr: router_wan_address_info{instance="opnsense",address="none"} == 1
+          for: 3m
+          labels:
+            severity: critical
+        - alert: OPNsenseSuricataDown
+          annotations:
+            summary: Suricata is not running on the router
+            description: >-
+              The IDS has stopped, so nothing is inspecting WAN traffic. Run
+              `sudo configctl ids status` and start it from Services → Intrusion Detection.
+          expr: router_suricata_up{instance="opnsense"} == 0
+          for: 5m
+          labels:
+            severity: warning
+        - alert: OPNsenseSuricataHighSeverityAlert
+          annotations:
+            summary: Suricata raised {{ $value }} severity-1 alert(s) in 5 minutes
+            description: >-
+              Read them with `sudo grep '"event_type":"alert"' /var/log/suricata/eve.json`
+              on the router. Detection only: nothing is blocked.
+          expr: router_suricata_alerts{instance="opnsense",severity="1"} > 0
+          labels:
+            severity: warning
+        - alert: OPNsenseSuricataDroppingPackets
+          annotations:
+            summary: Suricata is dropping packets
+            description: >-
+              The IDS cannot keep up with WAN traffic, so inspection has gaps. The
+              baseline was about 1.2k dropped after 1.5 days; more than 5k in an hour
+              is a change.
+          expr: increase(router_suricata_kernel_drops{instance="opnsense"}[1h]) > 5000
+          labels:
+            severity: warning
+        - alert: OPNsenseCrowdSecDown
+          annotations:
+            summary: CrowdSec is not running on the router
+            description: >-
+              No community blocklist is being applied and the router's own logs are not
+              being watched. `sudo service crowdsec restart` (and `crowdsec_firewall`)
+              on the router.
+          expr: router_crowdsec_up{instance="opnsense"} == 0
+          for: 5m
+          labels:
+            severity: warning
+        - alert: OPNsenseHealthMetricsStale
+          annotations:
+            summary: The router health exporter has stopped reporting
+            description: >-
+              Restart /usr/local/etc/rc.syshook.d/start/86-router-health-metrics on the
+              router; the temperature, pf, WAN and Suricata alerts above depend on it.
+          expr: >-
+            time() - router_health_last_run_timestamp_seconds{instance="opnsense"} > 300
+            or absent(router_health_last_run_timestamp_seconds{instance="opnsense"})
+          for: 10m
+          labels:
+            severity: warning
         - alert: OPNsenseMetricsMissing
           annotations:
             summary: No metrics from OPNsense ({{ $labels.job }})
