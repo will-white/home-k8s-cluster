@@ -195,6 +195,17 @@ spec:
           expr: increase(router_suricata_kernel_drops{instance="opnsense"}[1h]) > 5000
           labels:
             severity: warning
+        - alert: OPNsenseCrowdSecDown
+          annotations:
+            summary: CrowdSec is not running on the router
+            description: >-
+              No community blocklist is being applied and the router's own logs are not
+              being watched. `sudo service crowdsec restart` (and `crowdsec_firewall`)
+              on the router.
+          expr: router_crowdsec_up{instance="opnsense"} == 0
+          for: 5m
+          labels:
+            severity: warning
         - alert: OPNsenseHealthMetricsStale
           annotations:
             summary: The router health exporter has stopped reporting
