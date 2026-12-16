@@ -1,0 +1,78 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# Physical NIC health from node-exporter (cluster nodes via the kube-prometheus-stack node-exporter,
+# plus the lab hosts scraped by node-exporter-lab: plex, pve, adguard). A node that negotiated 10 Mbps
+# after the Dec 2026 power outage degraded Ceph, the control plane and every RWO volume on it for days
+# without any alert firing; these rules exist so a bad cable/port is noticed within minutes.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: network-link-rules
+  labels:
+    prometheus: kube-prometheus-stack
+    role: alert-rules
+spec:
+  groups:
+    - name: network-links.rules
+      rules:
+        - alert: NetworkLinkSpeedDegraded
+          annotations:
+            summary: >-
+              {{ $labels.instance }} {{ $labels.device }} negotiated {{ $value | humanize1024 }}B/s, below 1 Gbit/s.
+            description: >-
+              The link is up but runs below 1 Gbit/s (125 MB/s), which is below the minimum for every host in the
+              lab. This is almost always a bad or loose Ethernet cable, a damaged jack or a switch port that
+              negotiated down (10/100 Mbit). Ceph heartbeats, etcd and NFS suffer first. Reseat or replace the
+              cable, then try another switch port. Threshold: 1 Gbit/s (125000000 B/s) for 5 minutes, because
+              every physical NIC here is at least gigabit.
+            runbook_url: https://github.com/will-white/home-k8s-cluster/blob/main/docs/runbooks/network-link-degraded.md
+          expr: |
+            node_network_speed_bytes{device=~"eno[0-9]+|enp[0-9]+s[0-9]+(f[0-9]+)?|nic[0-9]+|eth[0-9]+"} > 0
+              < 125000000
+            and on (instance, device)
+            node_network_up{device=~"eno[0-9]+|enp[0-9]+s[0-9]+(f[0-9]+)?|nic[0-9]+|eth[0-9]+"} == 1
+          for: 5m
+          labels:
+            severity: critical
+
+        - alert: NetworkLinkHalfDuplex
+          annotations:
+            summary: >-
+              {{ $labels.instance }} {{ $labels.device }} is running half duplex.
+            description: >-
+              A half-duplex gigabit link means failed auto-negotiation (cable fault or bad port) and causes
+              collisions and heavy packet loss. Nothing in this network should run half duplex. Fires after 5
+              minutes so a short renegotiation after a reboot does not page.
+          expr: |
+            node_network_info{duplex="half", device=~"eno[0-9]+|enp[0-9]+s[0-9]+(f[0-9]+)?|nic[0-9]+|eth[0-9]+"} == 1
+            and on (instance, device) node_network_up == 1
+          for: 5m
+          labels:
+            severity: critical
+
+        - alert: NetworkReceiveErrors
+          annotations:
+            summary: >-
+              {{ $labels.instance }} {{ $labels.device }} is receiving {{ $value | humanize }} errored frames/s.
+            description: >-
+              Receive errors (CRC/frame errors) on a physical NIC mean a damaged cable, a bad port or interference.
+              A healthy link here shows 0/s; the bad link seen in Dec 2026 showed 12-29/s with 2-5% packet loss.
+              Threshold: more than 1/s over 10 minutes, sustained for 10 minutes.
+          expr: |
+            rate(node_network_receive_errs_total{device=~"eno[0-9]+|enp[0-9]+s[0-9]+(f[0-9]+)?|nic[0-9]+|eth[0-9]+"}[10m]) > 1
+          for: 10m
+          labels:
+            severity: warning
+
+        - alert: NetworkLinkFlapping
+          annotations:
+            summary: >-
+              {{ $labels.instance }} {{ $labels.device }} changed link state {{ $value | humanize }} times in 30 minutes.
+            description: >-
+              Repeated carrier changes mean the link keeps dropping and renegotiating (loose or failing cable,
+              port or NIC). A single reboot causes 2-3 changes; more than 4 within 30 minutes is a fault. Check
+              the cable and the switch port log.
+          expr: |
+            increase(node_network_carrier_changes_total{device=~"eno[0-9]+|enp[0-9]+s[0-9]+(f[0-9]+)?|nic[0-9]+|eth[0-9]+"}[30m]) > 4
+          labels:
+            severity: warning
