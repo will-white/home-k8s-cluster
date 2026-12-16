@@ -55,6 +55,11 @@ spec:
           memory: 256Mi
         limits:
           memory: 1Gi
+      extraPorts:
+        - name: syslog
+          port: 1514
+          targetPort: 1514
+          protocol: TCP
       configMap:
         content: |
           // Logs only. Metrics stay with kube-prometheus-stack.
@@ -191,6 +196,32 @@ spec:
                 values = { level = "" }
               }
             }
+          }
+
+          // Router syslog (OPNsense: Suricata eve alerts, sshd, CrowdSec, audit).
+          // Reached through the alloy-syslog LoadBalancer Service (BGP pool).
+          loki.relabel "router_syslog" {
+            forward_to = []
+            rule {
+              source_labels = ["__syslog_message_app_name"]
+              target_label  = "app_name"
+            }
+            rule {
+              source_labels = ["__syslog_message_hostname"]
+              target_label  = "hostname"
+            }
+          }
+
+          loki.source.syslog "router" {
+            listener {
+              address               = "0.0.0.0:1514"
+              protocol              = "tcp"
+              syslog_format         = "rfc5424"
+              use_incoming_timestamp = true
+              labels                = { job = "router-syslog" }
+              relabel_rules         = loki.relabel.router_syslog.rules
+            }
+            forward_to = [loki.write.loki.receiver]
           }
 
           loki.write "loki" {
