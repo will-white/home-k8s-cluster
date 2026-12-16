@@ -219,9 +219,9 @@ spec:
               syslog_format         = "rfc5424"
               use_incoming_timestamp = true
               labels                = { job = "router-syslog" }
-              relabel_rules         = loki.relabel.router_syslog.rules
             }
-            forward_to = [loki.write.loki.receiver]
+            relabel_rules = loki.relabel.router_syslog.rules
+            forward_to    = [loki.write.loki.receiver]
           }
 
           loki.write "loki" {
