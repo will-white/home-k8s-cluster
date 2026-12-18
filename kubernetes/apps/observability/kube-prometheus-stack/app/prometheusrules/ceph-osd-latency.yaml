@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# The OSDs are consumer NVMe with no power-loss protection. A single drive that falls into slow
+# steady-state writes (osd.5 / osd.6, Dec 2026: 15m average commit latency 200-630 ms against 1-8 ms
+# on the other five) stalls every PG it belongs to, and with size-4 pools that is most of the
+# cluster: laggy PGs, stuck MDS journal ops, read-only RBD volumes. Ceph's own BLUESTORE_SLOW_OP
+# health warning is deliberately widened in rook-ceph-cluster (10s op age, hourly lifetime), so
+# nothing else flags a drive that is slow but not stalled.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ceph-osd-latency-rules
+  labels:
+    prometheus: kube-prometheus-stack
+    role: alert-rules
+spec:
+  groups:
+    - name: ceph-osd-latency.rules
+      rules:
+        - alert: CephOSDCommitLatencyHigh
+          annotations:
+            summary: >-
+              {{ $labels.ceph_daemon }} commit latency averages {{ $value | humanize }} ms.
+            description: >-
+              The 15-minute average OSD commit latency is above 25 ms for 30 minutes. Healthy OSDs here
+              sit at 1-9 ms. A drive stuck in slow steady-state writes drags down every PG that includes
+              it (size-4 pools), the MDS journal and RBD fsyncs. Compare `ceph osd perf` and
+              `ceph tell osd.N bench`, then follow docs/runbooks/ceph-slow-osd.md.
+            runbook_url: https://github.com/will-white/home-k8s-cluster/blob/main/docs/runbooks/ceph-slow-osd.md
+          expr: |
+            avg_over_time(ceph_osd_commit_latency_ms[15m]) > 25
+          for: 30m
+          labels:
+            severity: warning
+
+        - alert: CephOSDCommitLatencySevere
+          annotations:
+            summary: >-
+              {{ $labels.ceph_daemon }} commit latency averages {{ $value | humanize }} ms.
+            description: >-
+              The 15-minute average OSD commit latency is above 250 ms for 15 minutes. Client I/O that
+              touches this OSD is effectively stalled. Lower its primary affinity
+              (`ceph osd primary-affinity osd.N 0`) to take it out of the read and write-coordination path
+              while you investigate; see docs/runbooks/ceph-slow-osd.md.
+            runbook_url: https://github.com/will-white/home-k8s-cluster/blob/main/docs/runbooks/ceph-slow-osd.md
+          expr: |
+            avg_over_time(ceph_osd_commit_latency_ms[15m]) > 250
+          for: 15m
+          labels:
+            severity: critical
