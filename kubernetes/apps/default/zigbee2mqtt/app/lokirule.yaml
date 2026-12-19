@@ -69,3 +69,34 @@ groups:
         annotations:
           app: "{{ $labels.app }}"
           summary: "{{ $labels.app }} cannot reach a growing number of Zigbee devices"
+
+      # A device that normally reports but has gone quiet. Z2M's own
+      # availability only fires after 25 h for battery devices and was not
+      # enough: on 2026-12-16 four SONOFF climate sensors and the Doggy Door
+      # sensor stopped reporting at once while Z2M, MQTT and the coordinator
+      # all looked healthy, and the bathroom exhaust fan automations (which
+      # need those humidity readings) silently stopped working.
+      #
+      # Baseline = average publishes per 6 h over 7 d (needs > 8, so event-only
+      # sensors with a low rate are ignored). Fires when the last 6 h are under
+      # 20% of that baseline. The 6 h window rides out the 2 republishes per
+      # Z2M restart; `unless on (device)` also catches devices with zero lines
+      # in the window, which a plain `<` comparison would miss.
+      - alert: Zigbee2MQTTDeviceSilent
+        expr: |
+          (
+            sum by (device) (count_over_time({app="zigbee2mqtt"} |= "MQTT publish: topic" | regexp "topic .zigbee2mqtt/(?P<device>[^/']+)." | device!="" | device!~"bridge|0x.*" [7d])) / 28 > 8
+          )
+          unless on (device)
+          (
+            sum by (device) (count_over_time({app="zigbee2mqtt"} |= "MQTT publish: topic" | regexp "topic .zigbee2mqtt/(?P<device>[^/']+)." | device!="" | device!~"bridge|0x.*" [6h]))
+            >
+            0.2 * (sum by (device) (count_over_time({app="zigbee2mqtt"} |= "MQTT publish: topic" | regexp "topic .zigbee2mqtt/(?P<device>[^/']+)." | device!="" | device!~"bridge|0x.*" [7d])) / 28)
+          )
+        for: 30m
+        labels:
+          severity: warning
+          category: logs
+        annotations:
+          app: "zigbee2mqtt"
+          summary: "Zigbee device '{{ $labels.device }}' has stopped reporting (under 20% of its normal rate for 6 h) — automations that depend on it will not run"
