@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zigbee2mqtt-rules
+spec:
+  groups:
+    - name: zigbee2mqtt.rules
+      rules:
+        # Z2M was restarted 467 times in 5 days by its liveness probe with no
+        # alert: KubePodCrashLooping only matches CrashLoopBackOff, and a
+        # probe-killed pod that comes back each time never enters it. Every
+        # restart drops Zigbee traffic and sleepy end devices can lose their
+        # parent.
+        - alert: Zigbee2MQTTRestartingFrequently
+          annotations:
+            summary: zigbee2mqtt restarted {{ $value | printf "%.0f" }} times in the last 6h.
+            description: >-
+              Usually the liveness probe killing a Z2M that is blocked on the
+              coordinator link (see the Zigbee2MQTTCoordinatorDisconnected and
+              ...WatchdogRestarting alerts). Restarts disrupt Zigbee automations
+              and can orphan battery sensors.
+          expr: |
+            sum(increase(kube_pod_container_status_restarts_total{namespace="default", pod=~"zigbee2mqtt-.*"}[6h])) > 3
+          for: 5m
+          labels:
+            severity: warning
