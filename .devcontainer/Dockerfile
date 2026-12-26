@@ -17,7 +17,7 @@ ARG TALOSCTL_VERSION=v1.14.7
 # renovate: datasource=github-releases depName=budimanjojo/talhelper
 ARG TALHELPER_VERSION=v3.1.17
 # renovate: datasource=github-releases depName=mikefarah/yq
-ARG YQ_VERSION=v4.54.3
+ARG YQ_VERSION=v4.55.1
 # renovate: datasource=github-releases depName=bitwarden/sdk-sm extractVersion=^bws-(?<version>.+)$
 ARG BWS_VERSION=v2.1.0
 # renovate: datasource=github-tags depName=kubernetes/kubernetes
