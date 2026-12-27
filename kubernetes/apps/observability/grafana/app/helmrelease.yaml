@@ -192,7 +192,7 @@ spec:
               value: Prometheus
           # renovate: depName="Certificates Expiration (X509 Certificate Exporter)"
           gnetId: 13922
-          revision: 4
+          revision: 5
       networking:
         blackbox-exporter:
           datasource:
