@@ -10,8 +10,8 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 0.46.0
-    digest: sha256:03d05e6f89c370416cace93034d946cb28f32a82372a48332b8a63eed671e67c
+    tag: 0.47.0
+    digest: sha256:5d78d43a768c12886451c94783d9e756a21336314079d09be1a54215e2e52dd4
   url: oci://ghcr.io/home-operations/charts-mirror/headlamp
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
@@ -34,6 +34,10 @@ spec:
       retries: 3
   values:
     fullnameOverride: headlamp
+    # rbac.yaml owns the headlamp-admin binding. The chart's binding has the same
+    # name, so leaving this on makes Helm and Flux overwrite each other.
+    clusterRoleBinding:
+      create: false
     initContainers:
       - image: ghcr.io/headlamp-k8s/headlamp-plugin-flux:v0.7.0@sha256:636c7a5ae0d4eb196c192f8f1cde06f20f1f5ebdf1863f6e57d22444d8b8360c
         command:
