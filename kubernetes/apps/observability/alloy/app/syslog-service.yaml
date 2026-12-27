@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/service_v1.json
+# LAN syslog intake for the router (OPNsense sends Suricata/sshd/CrowdSec logs here).
+# Port 1514/TCP on a BGP-pool IP; the LAN is the trust boundary (allow-ingress-lan).
+apiVersion: v1
+kind: Service
+metadata:
+  name: alloy-syslog
+  labels:
+    lb-pool: bgp
+  annotations:
+    lbipam.cilium.io/ips: "192.168.110.25"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/instance: alloy
+    app.kubernetes.io/name: alloy
+  ports:
+    - name: syslog
+      port: 1514
+      targetPort: 1514
+      protocol: TCP

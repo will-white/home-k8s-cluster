@@ -182,6 +182,68 @@ spec:
 
     - name: ceph.rules
       rules:
+        - alert: CephSlowOpsSustained
+          annotations:
+            summary: >-
+              Ceph has had slow ops or slow CephFS metadata IO for over 5
+              minutes; RBD-backed apps (Home Assistant, Zigbee2MQTT, Frigate)
+              will stall, and probe-killed pods restart.
+            description: >-
+              SLOW_OPS, MDS_SLOW_METADATA_IO or MDS_SLOW_REQUEST is set
+              (BLUESTORE_SLOW_OP_ALERT is left out: it lingers for hours on the
+              slow consumer NVMe drives). On 2026-12-21 two OSDs held ~100
+              ops each in "waiting for readable" for 5+ minutes with every PG
+              active+clean; HA's volume was remounted read-only (ext4
+              emergency_ro) and its pod could not restart. Run
+              `ceph tell osd.N dump_ops_in_flight` on the daemons named by
+              `ceph health detail`; restarting a stuck OSD pod (one at a time,
+              wait for active+clean) cleared it. Restarting OSDs itself stalls
+              RBD I/O for 1-2 minutes, so do it only once this has fired.
+          # max_over_time bridges the active-mgr switch gap (see
+          # CephOsdMapFlagsSet below).
+          expr: |
+            max(max_over_time(ceph_health_detail{name=~"SLOW_OPS|MDS_SLOW_METADATA_IO|MDS_SLOW_REQUEST"}[5m])) == 1
+          for: 5m
+          labels:
+            severity: critical
+
+        - alert: CephOsdDownLong
+          annotations:
+            summary: Ceph OSD {{ $labels.ceph_daemon }} has been down for over 30 minutes.
+            description: >-
+              With an OSD out the cluster runs on reduced redundancy and every
+              other OSD restart risks stalling I/O. osd.4 sat down on the
+              NotReady node mj05ajfj for 13 days before anyone noticed.
+          expr: max by (ceph_daemon) (ceph_osd_up) == 0
+          for: 30m
+          labels:
+            severity: warning
+
+        - alert: NodeNicReceiveErrors
+          annotations:
+            summary: >-
+              {{ $labels.instance }} {{ $labels.device }} is receiving corrupted
+              frames; reseat or replace the cable, or change switch port.
+            description: >-
+              On 2026-12-21..27 a bad connection on mj05g4ub added about 100 CRC
+              errors a minute. Ceph kept the OSD up, so every PG shared with it
+              stalled and Home Assistant, Zigbee2MQTT and Frigate went
+              read-only or crash-looped.
+          expr: increase(node_network_receive_errs_total{device=~"en.*"}[15m]) > 50
+          for: 10m
+          labels:
+            severity: critical
+
+        - alert: NodeNicLinkFlapping
+          annotations:
+            summary: >-
+              {{ $labels.instance }} {{ $labels.device }} link changed state more
+              than 4 times in an hour.
+          expr: increase(node_network_carrier_changes_total{device=~"en.*"}[1h]) > 4
+          for: 5m
+          labels:
+            severity: warning
+
         - alert: CephOsdMapFlagsSet
           annotations:
             summary: >-

@@ -14,4 +14,4 @@ metadata:
 spec:
   images:
     - major: 16
-      image: ghcr.io/cloudnative-pg/postgresql:16.16-standard-bookworm@sha256:026eb7f7cd4be17d67bc2d4b4a59f5b7e23d65fd94192c42a51663b7a79b7e4f
+      image: ghcr.io/cloudnative-pg/postgresql:16.16-standard-bookworm@sha256:a79bae73fb315a9b55e42852344eb3d90b994a852fdecff6188a9c950c030daa

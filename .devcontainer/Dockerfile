@@ -17,31 +17,31 @@ ARG TALOSCTL_VERSION=v1.14.7
 # renovate: datasource=github-releases depName=budimanjojo/talhelper
 ARG TALHELPER_VERSION=v3.1.17
 # renovate: datasource=github-releases depName=mikefarah/yq
-ARG YQ_VERSION=v4.54.3
+ARG YQ_VERSION=v4.55.1
 # renovate: datasource=github-releases depName=bitwarden/sdk-sm extractVersion=^bws-(?<version>.+)$
 ARG BWS_VERSION=v2.1.0
 # renovate: datasource=github-tags depName=kubernetes/kubernetes
-ARG KUBECTL_VERSION=v1.37.3
+ARG KUBECTL_VERSION=v1.38.0
 # renovate: datasource=github-releases depName=helm/helm
-ARG HELM_VERSION=v4.3.2
+ARG HELM_VERSION=v4.3.3
 # renovate: datasource=github-releases depName=helmfile/helmfile
-ARG HELMFILE_VERSION=v1.8.6
+ARG HELMFILE_VERSION=v1.9.0
 # renovate: datasource=github-releases depName=stern/stern
 ARG STERN_VERSION=v1.35.0
 # renovate: datasource=github-releases depName=cli/cli
-ARG GH_VERSION=v2.106.0
+ARG GH_VERSION=v2.108.0
 # renovate: datasource=github-releases depName=jqlang/jq extractVersion=^jq-(?<version>.+)$
 ARG JQ_VERSION=1.8.2
 # renovate: datasource=github-releases depName=gitleaks/gitleaks
 ARG GITLEAKS_VERSION=v8.30.1
 # renovate: datasource=github-releases depName=home-operations/flate
-ARG FLATE_VERSION=v0.8.1
+ARG FLATE_VERSION=v0.8.3
 # renovate: datasource=github-releases depName=prometheus/prometheus
-ARG PROMETHEUS_VERSION=v3.16.0
+ARG PROMETHEUS_VERSION=v3.17.0
 # renovate: datasource=github-releases depName=grafana/loki
 ARG LOKI_VERSION=v3.7.11
 # renovate: datasource=github-releases depName=grafana/alloy
-ARG ALLOY_VERSION=v1.22.0
+ARG ALLOY_VERSION=v1.23.0
 
 # Install system packages
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

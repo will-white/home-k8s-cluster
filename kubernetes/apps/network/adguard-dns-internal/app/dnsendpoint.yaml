@@ -22,12 +22,6 @@ spec:
     - dnsName: "plex.${SECRET_DOMAIN}"
       recordType: A
       targets: ["192.168.5.1"]
-    - dnsName: "portainer.${SECRET_DOMAIN}"
-      recordType: A
-      targets: ["192.168.5.1"]
-    - dnsName: "netboot.${SECRET_DOMAIN}"
-      recordType: A
-      targets: ["192.168.5.1"]
     - dnsName: "konnected.${SECRET_DOMAIN}"
       recordType: A
       targets: ["192.168.5.1"]

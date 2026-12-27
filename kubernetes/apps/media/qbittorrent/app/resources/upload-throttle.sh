@@ -36,6 +36,8 @@ GAMING_HOLD=${GAMING_HOLD:-180}
 # Discord voice (server ports 19294-19344). Entries are ports or "lo-hi" ranges.
 GAMING_IGNORE_PORTS=${GAMING_IGNORE_PORTS:-53 123 443 5353 1900 19294-19344}
 INTERVAL=${INTERVAL:-20}
+ROUTER_METRICS_URL=${ROUTER_METRICS_URL:-http://192.168.5.1:9100/metrics}
+WAN_PAUSE_TAG=${WAN_PAUSE_TAG:-wan-backup-paused}
 
 STATE=/tmp/upload-throttle
 mkdir -p "$STATE"
@@ -94,7 +96,39 @@ gaming_flow() {
   echo "$now" > "$STATE/prev.ts"
 }
 
+# While the router is on the metered backup WAN, stop every active torrent and
+# tag it, so that only those are started again on the primary (the tag survives
+# pod restarts; torrents stopped by hand stay stopped). If the router cannot be
+# read, change nothing.
+qbt_bulk() { # <api path> <hashes> [extra form field]
+  printf 'hashes=%s' "$2" | curl -fsS -m 30 -o /dev/null --data-binary @- ${3:+--data-urlencode "$3"} "$QBT_URL/api/v2/torrents/$1"
+}
+
+wan_backup() {
+  local active hashes
+  active=$(curl -fsS -m 10 "$ROUTER_METRICS_URL" | awk '$1 == "router_backup_wan_active" {print $2}') || return 0
+  case "$active" in
+    1)
+      hashes=$(curl -fsS -m 30 "$QBT_URL/api/v2/torrents/info" \
+        | jq -r '[.[] | select(.state | test("^(stopped|missingFiles|error)") | not) | .hash] | join("|")') || return 0
+      [ -n "$hashes" ] || return 0
+      # Tag before stopping, so a torrent is never left stopped and untagged.
+      qbt_bulk addTags "$hashes" "tags=$WAN_PAUSE_TAG" && qbt_bulk stop "$hashes" \
+        && echo "$(date -Is) backup WAN active: stopped torrents"
+      ;;
+    0)
+      hashes=$(curl -fsS -m 30 "$QBT_URL/api/v2/torrents/info?tag=$WAN_PAUSE_TAG" \
+        | jq -r '[.[].hash] | join("|")') || return 0
+      [ -n "$hashes" ] || return 0
+      qbt_bulk start "$hashes" && qbt_bulk removeTags "$hashes" "tags=$WAN_PAUSE_TAG" \
+        && echo "$(date -Is) primary WAN back: started torrents"
+      ;;
+  esac
+}
+
 while true; do
+  wan_backup
+
   if wan=$(curl -fsS -m 10 -H "X-Plex-Token: $PLEX_TOKEN" -H "Accept: application/json" \
       "$PLEX_URL/status/sessions" \
       | jq '[.MediaContainer.Metadata[]? | select(.Session.location == "wan")] | length'); then

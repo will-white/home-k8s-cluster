@@ -4,6 +4,7 @@ resources:
   - ./flux.yaml
   - ./cert-manager.yaml
   - ./external-secrets.yaml
+  - ./network-links.yaml
   - ./node-and-storage.yaml
   - ./service-endpoints.yaml
   - ./volsync.yaml
