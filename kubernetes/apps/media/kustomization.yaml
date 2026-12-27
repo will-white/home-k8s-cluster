@@ -16,6 +16,7 @@ resources:
   - ./kometa/ks.yaml
   - ./omegabrr/ks.yaml
   - ./seerr/ks.yaml
+  - ./seerr-anilist/ks.yaml
   - ./shelfmark/ks.yaml
   - ./prowlarr/ks.yaml
   - ./qbittorrent/ks.yaml
