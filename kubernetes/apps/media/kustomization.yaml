@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ./network-policies/ks.yaml
   - ./namespace.yaml
+  - ./arr-triage/ks.yaml
   - ./audiobookshelf/ks.yaml
   - ./autobrr/ks.yaml
   - ./bazarr/ks.yaml

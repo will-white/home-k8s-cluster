@@ -379,3 +379,29 @@ Added 2026-10-30. Paths on the NAS share (`/mnt/main/media`):
 - Storage / PVC / Volsync → [volsync-system/CLAUDE.md](../volsync-system/CLAUDE.md).
 - New media app onboarding → [CLAUDE.md](./CLAUDE.md) in this folder and
   [docs/runbooks/add-an-app.md](../../../docs/runbooks/add-an-app.md).
+
+---
+
+## Stuck imports (arr-triage)
+
+> Two CronJobs, 07:07 for Sonarr and 07:37 for Radarr, see
+> [helmrelease.yaml](arr-triage/app/helmrelease.yaml).
+
+Each job reads one queue and looks for downloads that finished but will not
+import. If there are any, it sends the app name and download ids to Hermes, the
+admin agent on `hermes.internal`. Hermes compares the files with the library on
+the `plex` host, carries out the clear cases and reports to Discord `#hermes`.
+Anything doubtful is held for the owner, and a held download is not sent again
+for 30 days. The jobs change nothing themselves.
+
+The comparison rules and the agent's instructions are in the home-lab repo
+(`.claude/skills/sonarr-queue`, `ansible/files/hermes`). The request goes over
+SSH with a key (`HERMES_ARR_TRIAGE_SSH_KEY`) that can only submit a request.
+
+A job fails, and `KubeJobFailed` fires, when the app or its download client stays
+unreachable for 15 minutes or Hermes does not accept the request.
+
+```sh
+kubectl -n media create job --from=cronjob/arr-triage-sonarr arr-triage-manual-$(date +%s)
+kubectl -n media logs -l app.kubernetes.io/name=arr-triage --all-containers --tail=50
+```
