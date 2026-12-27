@@ -27,3 +27,4 @@ resources:
   - ./tdarr/ks.yaml
   - ./suwayomi/ks.yaml
   - ./unpackerr/ks.yaml
+  - ./weebarr/ks.yaml
