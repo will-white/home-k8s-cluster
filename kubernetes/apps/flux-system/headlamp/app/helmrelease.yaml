@@ -34,6 +34,10 @@ spec:
       retries: 3
   values:
     fullnameOverride: headlamp
+    # rbac.yaml owns the headlamp-admin binding. The chart's binding has the same
+    # name, so leaving this on makes Helm and Flux overwrite each other.
+    clusterRoleBinding:
+      create: false
     initContainers:
       - image: ghcr.io/headlamp-k8s/headlamp-plugin-flux:v0.7.0@sha256:636c7a5ae0d4eb196c192f8f1cde06f20f1f5ebdf1863f6e57d22444d8b8360c
         command:
