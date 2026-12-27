@@ -10,6 +10,10 @@ spec:
     name: postgresql
     major: 16
   primaryUpdateStrategy: unsupervised
+  # Skip the smart shutdown, which refuses new connections while it waits for
+  # clients to leave. App pools never do, so every primary restart was a full
+  # 180s outage. 0 is the CNPG 1.31 default, but only for new clusters.
+  smartShutdownTimeout: 0
   storage:
     size: 20Gi
     storageClass: openebs-hostpath
