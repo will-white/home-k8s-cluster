@@ -29,3 +29,31 @@ spec:
       relabelingConfigs:
         - sourceLabels: [__param_target]
           targetLabel: instance
+---
+# TLS expiry of the router-issued *.willwhite.dev wildcard (OPNsense ACME →
+# Caddy :443 and AdGuard :443/:853). Yields probe_ssl_earliest_cert_expiry.
+# The router's ACME client holds its own Cloudflare token copy, so a token roll
+# silently breaks renewal (2026-12-07); this catches it before expiry.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: blackbox-lab-tls
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: blackbox-exporter
+spec:
+  interval: 1h
+  module: tcp_tls
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - nas.willwhite.dev:443 # router Caddy
+        - adguard.willwhite.dev:853 # AdGuard DoT
+        - adguard.willwhite.dev:443 # AdGuard UI/DoH
+      labels:
+        probe: lab-tls
+      relabelingConfigs:
+        - sourceLabels: [__param_target]
+          targetLabel: instance
