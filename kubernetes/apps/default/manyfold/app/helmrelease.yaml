@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/manyfold3d/manyfold-solo
-              tag: 0.154.4@sha256:2bbc032d66b9eb669f416c22338b35da0b70c0ed8a5d95fe65f847d1c8a5547c
+              tag: 0.156.0@sha256:b7fb06d9e66424f94a0eca0d27d843cf6e7b90659a4862180408eb7e975c5f68
               pullPolicy: IfNotPresent
             env:
               TZ: ${TIMEZONE}
