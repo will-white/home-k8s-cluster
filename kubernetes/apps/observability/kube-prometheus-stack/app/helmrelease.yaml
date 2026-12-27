@@ -180,6 +180,15 @@ spec:
               group_wait: 0s
               group_interval: 1m
               repeat_interval: 1m
+            # Internet failover also posts to Discord; continue so the
+            # critical route below still sends it to Pushover.
+            - matchers:
+                - alertname = "OPNsenseOnBackupWAN"
+              receiver: 'discord-wan'
+              group_wait: 10s
+              group_interval: 1m
+              repeat_interval: 12h
+              continue: true
             - matchers:
                 - severity = "critical"
               receiver: 'pushover-critical'
@@ -200,6 +209,15 @@ spec:
             webhook_configs:
               - url_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_HEARTBEAT_URL
                 send_resolved: false
+          - name: 'discord-wan'
+            discord_configs:
+              - webhook_url_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_DISCORD_WEBHOOK
+                send_resolved: true
+                title: '{{ if eq .Status "firing" }}⚠️ Comcast is down{{ else }}✅ Comcast is back{{ end }}'
+                message: >-
+                  {{ if eq .Status "firing" }}Running on T-Mobile backup. Torrents and remote Plex
+                  are paused. Plex still works at home.{{ else }}Torrents and remote Plex are
+                  restored.{{ end }}
           - name: 'pushover'
             pushover_configs:
               - token_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_PUSHOVER_TOKEN
