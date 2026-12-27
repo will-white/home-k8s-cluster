@@ -161,10 +161,14 @@ spec:
         templates:
           - /etc/alertmanager/config/*.tmpl
         route:
-          group_by: ['alertname', 'job', 'severity']
-          group_wait: 30s
-          group_interval: 5m
-          repeat_interval: 12h
+          # Pushover allows 10k messages a month; in the 30 days to 2026-12-27
+          # alertmanager made ~92k send attempts and was rate limited, so
+          # nothing reached the phone. Group by alertname only, batch changes
+          # hourly and repeat daily; criticals stay faster (see their route).
+          group_by: ['alertname']
+          group_wait: 1m
+          group_interval: 1h
+          repeat_interval: 24h
           receiver: 'pushover'
           routes:
             # Always-firing alert that proves the pipeline is alive; sent
@@ -179,6 +183,8 @@ spec:
             - matchers:
                 - severity = "critical"
               receiver: 'pushover-critical'
+              group_interval: 30m
+              repeat_interval: 12h
               continue: false
             - matchers:
                 - severity = "warning"
@@ -199,7 +205,7 @@ spec:
               - token_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_PUSHOVER_TOKEN
                 user_key_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_PUSHOVER_USER_KEY
                 priority: '0'
-                send_resolved: true
+                send_resolved: false
                 title: '{{ template "pushover.compact.title" . }}'
                 message: '{{ template "pushover.compact.message" . }}'
                 url: '{{ template "pushover.default.url" . }}'

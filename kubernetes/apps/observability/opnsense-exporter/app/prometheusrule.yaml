@@ -218,6 +218,29 @@ spec:
           for: 10m
           labels:
             severity: warning
+        - alert: OPNsenseOnBackupWAN
+          annotations:
+            summary: The house is on the T-Mobile backup internet connection
+            description: >-
+              Comcast is down or marked down. Torrents are paused automatically;
+              other traffic is using the metered backup. Resolves on failback.
+          expr: router_backup_wan_active{instance="opnsense"} == 1
+          for: 1m
+          labels:
+            severity: critical
+        - alert: OPNsenseBackupWANDown
+          annotations:
+            summary: The T-Mobile backup connection is not working
+            description: >-
+              The router's monitor cannot reach the internet through T-Mobile, or the
+              gateway is gone, so there is no failover. Check the T-Mobile box.
+          expr: >-
+            router_gateway_up{instance="opnsense",name="WAN_TMOBILE_DHCP"} == 0
+            or (router_health_last_run_timestamp_seconds{instance="opnsense"}
+            unless on(instance) router_gateway_up{name="WAN_TMOBILE_DHCP"})
+          for: 10m
+          labels:
+            severity: warning
         - alert: OPNsenseMetricsMissing
           annotations:
             summary: No metrics from OPNsense ({{ $labels.job }})

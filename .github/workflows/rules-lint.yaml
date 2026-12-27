@@ -58,7 +58,7 @@ jobs:
           }
 
           # renovate: datasource=github-releases depName=prometheus/prometheus
-          PROMETHEUS_VERSION="v3.16.0"
+          PROMETHEUS_VERSION="v3.17.0"
           fetch "https://github.com/prometheus/prometheus/releases/download/${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION#v}.linux-amd64.tar.gz" prometheus.tgz
           tar xzf prometheus.tgz --strip-components=1 "prometheus-${PROMETHEUS_VERSION#v}.linux-amd64/promtool"
           mv promtool "$HOME/.local/bin/"
@@ -69,7 +69,7 @@ jobs:
           unzip -q lokitool.zip && mv lokitool-linux-amd64 "$HOME/.local/bin/lokitool"
 
           # renovate: datasource=github-releases depName=grafana/alloy
-          ALLOY_VERSION="v1.22.0"
+          ALLOY_VERSION="v1.23.0"
           fetch "https://github.com/grafana/alloy/releases/download/${ALLOY_VERSION}/alloy-linux-amd64.zip" alloy.zip
           unzip -q alloy.zip && mv alloy-linux-amd64 "$HOME/.local/bin/alloy"
 

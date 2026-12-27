@@ -47,21 +47,21 @@ if ! sha256sum --check --status "${hashes}" 2>/dev/null; then
   tar xzf "${work}/kubeconform.tgz" -C "${BIN}" kubeconform
 
   # renovate: datasource=github-releases depName=fluxcd/flux2
-  FLUX_VERSION="2.10.1"
+  FLUX_VERSION="2.10.2"
   fetch "https://github.com/fluxcd/flux2/releases/download/v${FLUX_VERSION}/flux_${FLUX_VERSION}_linux_amd64.tar.gz" "${work}/flux.tgz"
   tar xzf "${work}/flux.tgz" -C "${BIN}" flux
 
   # renovate: datasource=github-releases depName=home-operations/flate
-  FLATE_VERSION="v0.8.1"
+  FLATE_VERSION="v0.8.3"
   fetch "https://github.com/home-operations/flate/releases/download/${FLATE_VERSION}/flate_${FLATE_VERSION#v}_linux_amd64.tar.gz" "${work}/flate.tgz"
   tar xzf "${work}/flate.tgz" -C "${BIN}" flate
 
   # renovate: datasource=github-releases depName=mikefarah/yq
-  YQ_VERSION="v4.54.3"
+  YQ_VERSION="v4.55.1"
   fetch "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64" "${BIN}/yq"
 
   # renovate: datasource=github-releases depName=prometheus/prometheus
-  PROMETHEUS_VERSION="v3.16.0"
+  PROMETHEUS_VERSION="v3.17.0"
   fetch "https://github.com/prometheus/prometheus/releases/download/${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION#v}.linux-amd64.tar.gz" "${work}/prometheus.tgz"
   tar xzf "${work}/prometheus.tgz" -C "${BIN}" --strip-components=1 "prometheus-${PROMETHEUS_VERSION#v}.linux-amd64/promtool"
 
@@ -71,12 +71,12 @@ if ! sha256sum --check --status "${hashes}" 2>/dev/null; then
   unzip -qo "${work}/lokitool.zip" -d "${work}" && mv "${work}/lokitool-linux-amd64" "${BIN}/lokitool"
 
   # renovate: datasource=github-releases depName=grafana/alloy
-  ALLOY_VERSION="v1.22.0"
+  ALLOY_VERSION="v1.23.0"
   fetch "https://github.com/grafana/alloy/releases/download/${ALLOY_VERSION}/alloy-linux-amd64.zip" "${work}/alloy.zip"
   unzip -qo "${work}/alloy.zip" -d "${work}" && mv "${work}/alloy-linux-amd64" "${BIN}/alloy"
 
   # renovate: datasource=github-releases depName=go-task/task
-  TASK_VERSION="v3.54.0"
+  TASK_VERSION="v3.55.0"
   fetch "https://github.com/go-task/task/releases/download/${TASK_VERSION}/task_linux_amd64.tar.gz" "${work}/task.tgz"
   tar xzf "${work}/task.tgz" -C "${BIN}" task
 
