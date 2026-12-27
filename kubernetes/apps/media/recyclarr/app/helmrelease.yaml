@@ -50,7 +50,9 @@ spec:
             envFrom:
               - secretRef:
                   name: recyclarr-secret
-            args: ["sync"]
+            # v9 images run a server by default. Naming the CLI makes it start a
+            # temporary server, sync once and exit, so this stays a CronJob.
+            args: ["recyclarr", "sync", "--log"]
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -58,9 +60,9 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 96Mi
+                memory: 256Mi
               limits:
-                memory: 128Mi
+                memory: 512Mi
         pod:
           restartPolicy: Never
       # Weekly back-catalogue upgrade search (see resources/upgrade-search.sh).
