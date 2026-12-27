@@ -108,7 +108,7 @@ spec:
           datasource: Prometheus
           # renovate: depName="Kubernetes / System / API Server"
           gnetId: 15761
-          revision: 21
+          revision: 22
         kubernetes-coredns:
           datasource: Prometheus
           # renovate: depName="Kubernetes / System / CoreDNS"
