@@ -118,7 +118,7 @@ spec:
           datasource: Prometheus
           # renovate: depName="Kubernetes / Views / Global"
           gnetId: 15757
-          revision: 46
+          revision: 47
         kubernetes-namespaces:
           datasource: Prometheus
           # renovate: depName="Kubernetes / Views / Namespaces"
