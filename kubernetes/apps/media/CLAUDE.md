@@ -12,7 +12,7 @@ library → notify.
 | Stage | Apps |
 |---|---|
 | Indexers / requests | prowlarr, flaresolverr, autobrr, omegabrr, seerr, shelfmark, readmeabook |
-| Managers (*arr) | sonarr, radarr, lidarr, bazarr, recyclarr |
+| Managers (*arr) | sonarr, radarr, lidarr, bazarr, recyclarr, arr-triage |
 | Download / post-process | qbittorrent (gluetun VPN sidecar), unpackerr, cleanuparr, tdarr |
 | Libraries / readers | komga, komf, kavita, suwayomi, audiobookshelf, calibre-web-automated, storyteller |
 | Metadata / curation | kometa |

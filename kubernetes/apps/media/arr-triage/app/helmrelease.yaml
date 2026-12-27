@@ -1,0 +1,165 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Nightly check for downloads Sonarr/Radarr finished but will not import. Each
+# job only finds them and asks Hermes (hermes.internal) to triage them; the
+# comparison and any file changes run on the plex host. Code and rules:
+# home-lab repo, .claude/skills/sonarr-queue and ansible/files/hermes.
+#
+# Hermes has no network listener by design, so the request goes over SSH with a
+# key whose forced command accepts a request and nothing else.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: arr-triage
+spec:
+  interval: 30m
+  maxHistory: 2
+  chartRef:
+    kind: OCIRepository
+    name: arr-triage
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      sonarr:
+        type: cronjob
+        cronjob:
+          schedule: "7 7 * * *"
+          timeZone: ${TIMEZONE}
+          backoffLimit: 0
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          ttlSecondsAfterFinished: 86400
+        initContainers:
+          find-stuck:
+            image:
+              repository: docker.io/alpine/k8s
+              tag: 1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+            command: ["python3", "-u", "/config/find-stuck.py"]
+            env:
+              APP: sonarr
+              SONARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: arr-triage-secret
+                    key: SONARR_API_KEY
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+        containers:
+          app:
+            image:
+              repository: docker.io/alpine/git
+              tag: v2.54.1@sha256:27279f417b0d0f6267fe22468fb12ecc2dd84783e6b44a6642d1c31f61e174b7
+            command: ["/bin/sh", "/config/send.sh"]
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+        pod:
+          restartPolicy: Never
+      radarr:
+        type: cronjob
+        cronjob:
+          schedule: "37 7 * * *"
+          timeZone: ${TIMEZONE}
+          backoffLimit: 0
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          ttlSecondsAfterFinished: 86400
+        initContainers:
+          find-stuck:
+            image:
+              repository: docker.io/alpine/k8s
+              tag: 1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+            command: ["python3", "-u", "/config/find-stuck.py"]
+            env:
+              APP: radarr
+              RADARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: arr-triage-secret
+                    key: RADARR_API_KEY
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+        containers:
+          app:
+            image:
+              repository: docker.io/alpine/git
+              tag: v2.54.1@sha256:27279f417b0d0f6267fe22468fb12ecc2dd84783e6b44a6642d1c31f61e174b7
+            command: ["/bin/sh", "/config/send.sh"]
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+        pod:
+          restartPolicy: Never
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+    persistence:
+      config:
+        type: configMap
+        name: arr-triage-configmap
+        globalMounts:
+          - path: /config
+            readOnly: true
+      # ssh will not start for a uid that has no passwd entry
+      passwd:
+        type: configMap
+        name: arr-triage-configmap
+        globalMounts:
+          - path: /etc/passwd
+            subPath: passwd
+            readOnly: true
+      ssh-key:
+        type: secret
+        name: arr-triage-secret
+        defaultMode: 0440
+        items:
+          - key: id_ed25519
+            path: id_ed25519
+        advancedMounts:
+          sonarr: &sshKey
+            app:
+              - path: /secrets
+                readOnly: true
+          radarr: *sshKey
+      work:
+        type: emptyDir
+        globalMounts:
+          - path: /work
+  driftDetection:
+    mode: enabled
