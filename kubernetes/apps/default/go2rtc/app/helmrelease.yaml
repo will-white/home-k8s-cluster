@@ -55,6 +55,17 @@ spec:
               limits:
                 memory: 512Mi
     defaultPodOptions:
+      # TEMPORARY: mj04968e (192.168.5.53) has a bad NIC/cable (~40k rx errors per
+      # 10 min since 2026-12-28 18:16, ~7% ping loss). go2rtc there lost DNS lookups
+      # for the cameras and Frigate got 404s. Remove once the cable is fixed.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [mj04968e]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
