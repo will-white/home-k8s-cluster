@@ -92,7 +92,12 @@ spec:
                     port: *port
                   periodSeconds: 10
                   timeoutSeconds: 5
-                  failureThreshold: 30
+                  # 15 min. On a healthy cluster Frigate is up in ~1 min, but a
+                  # degraded Ceph (10 Mbps NIC, 2026-12-28) stretched the sqlite
+                  # vacuum on /data to 2.5 min and Frigate needed ~5 min total;
+                  # the old 5 min budget killed it mid-start, every time, and
+                  # the kill itself left the next start slower (crash loop).
+                  failureThreshold: 90
             resources:
               # Sized from observed steady-state usage (~900m CPU / ~3.9Gi RSS)
               # so the scheduler reserves what Frigate actually draws.
