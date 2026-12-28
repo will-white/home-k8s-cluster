@@ -180,6 +180,28 @@ spec:
               group_wait: 0s
               group_interval: 1m
               repeat_interval: 1m
+            # Hand infrastructure alerts to Hermes (triage in its Discord
+            # thread) via the alert-relay app. continue: true so Pushover
+            # still gets them. Every critical, plus warnings from the
+            # storage/network/node families that precede app outages; the
+            # receiver forwards each alert at most once an hour.
+            - matchers:
+                - severity =~ "warning|critical"
+                - alertname =~ "(Ceph|Network|NodeNic|Node|NFS|Volume|Frigate|Prometheus|Alertmanager).*|.*(NotReady|Stuck|Fenced).*"
+              receiver: 'hermes'
+              group_by: ['alertname']
+              group_wait: 30s
+              group_interval: 10m
+              repeat_interval: 12h
+              continue: true
+            - matchers:
+                - severity = "critical"
+              receiver: 'hermes'
+              group_by: ['alertname']
+              group_wait: 30s
+              group_interval: 10m
+              repeat_interval: 12h
+              continue: true
             # Internet failover also posts to Discord; continue so the
             # critical route below still sends it to Pushover.
             - matchers:
@@ -209,6 +231,11 @@ spec:
             webhook_configs:
               - url_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_HEARTBEAT_URL
                 send_resolved: false
+          - name: 'hermes'
+            webhook_configs:
+              - url: http://alert-relay.observability.svc.cluster.local:8080/
+                send_resolved: true
+                max_alerts: 20
           - name: 'discord-wan'
             discord_configs:
               - webhook_url_file: /etc/alertmanager/secrets/alertmanager-secret/ALERTMANAGER_DISCORD_WEBHOOK

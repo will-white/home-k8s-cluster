@@ -6,6 +6,7 @@ resources:
   - ./namespace.yaml
   # Flux-Kustomizations
   - ./adguard-exporter/ks.yaml
+  - ./alert-relay/ks.yaml
   - ./alloy/ks.yaml
   - ./blackbox-exporter/ks.yaml
   - ./gatus/ks.yaml
