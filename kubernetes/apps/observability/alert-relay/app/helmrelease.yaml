@@ -1,0 +1,117 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Alertmanager -> Hermes. Hermes (hermes.internal) has no network listener by design, so
+# alerts reach it over SSH with a key whose forced command only accepts an alert batch
+# (home-lab ansible/files/hermes/alert-request, same design as media/arr-triage). Hermes
+# triages the alert in its Discord thread. See docs/runbooks/alert-relay.md.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alert-relay
+spec:
+  interval: 30m
+  maxHistory: 2
+  chartRef:
+    kind: OCIRepository
+    name: alert-relay
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      alert-relay:
+        replicas: 1
+        containers:
+          receiver:
+            image:
+              repository: docker.io/alpine/k8s
+              tag: 1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+            command: ["python3", "-u", "/config/receiver.py"]
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 3
+              readiness: *probe
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 5m
+                memory: 24Mi
+              limits:
+                memory: 96Mi
+          forward:
+            image:
+              repository: docker.io/alpine/git
+              tag: v2.54.1@sha256:27279f417b0d0f6267fe22468fb12ecc2dd84783e6b44a6642d1c31f61e174b7
+            command: ["/bin/sh", "/config/forward.sh"]
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+    service:
+      app:
+        controller: alert-relay
+        ports:
+          http:
+            port: 8080
+    persistence:
+      config:
+        type: configMap
+        name: alert-relay-configmap
+        globalMounts:
+          - path: /config
+            readOnly: true
+      # ssh will not start for a uid that has no passwd entry
+      passwd:
+        type: configMap
+        name: alert-relay-configmap
+        advancedMounts:
+          alert-relay:
+            forward:
+              - path: /etc/passwd
+                subPath: passwd
+                readOnly: true
+      ssh-key:
+        type: secret
+        name: alert-relay-secret
+        defaultMode: 0440
+        items:
+          - key: id_ed25519
+            path: id_ed25519
+        advancedMounts:
+          alert-relay:
+            forward:
+              - path: /secrets
+                readOnly: true
+      work:
+        type: emptyDir
+        globalMounts:
+          - path: /work
+  driftDetection:
+    mode: enabled
