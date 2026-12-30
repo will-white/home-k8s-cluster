@@ -34,7 +34,7 @@ spec:
             image:
               repository: ghcr.io/bbtufty/seadexarr
               tag: v1.1.0@sha256:c3866838f6c9902b4c211c6b26a65029051bb2de05a14713e4b218ec84914e24
-            command: ["/bin/sh", "-c", "cp /secret/config.yml /config/config.yml"]
+            command: ["/bin/sh", "-c", "rm -f /config/config.yml && cp /secret/config.yml /config/config.yml"]
             securityContext:
               allowPrivilegeEscalation: false
               capabilities: {drop: ["ALL"]}
