@@ -23,6 +23,7 @@ resources:
   - ./radarr/ks.yaml
   - ./readmeabook/ks.yaml
   - ./recyclarr/ks.yaml
+  - ./seadexarr/ks.yaml
   - ./sonarr/ks.yaml
   - ./storyteller/ks.yaml
   - ./tdarr/ks.yaml

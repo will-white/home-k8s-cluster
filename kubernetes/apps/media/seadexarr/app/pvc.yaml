@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/_/persistentvolumeclaim_v1.json
+# SeaDexArr's cache.json (which releases it already checked, plus the AniList /
+# PlexAniBridge mapping cache). Reconstructable, so not backed up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seadexarr
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: ceph-block
