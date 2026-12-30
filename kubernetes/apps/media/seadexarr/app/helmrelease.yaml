@@ -27,6 +27,23 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
+        # SeaDexArr rewrites config.yml at startup (adds missing keys), so it cannot
+        # be a read-only secret mount. Copy the templated config onto the PVC first.
+        initContainers:
+          config:
+            image:
+              repository: ghcr.io/bbtufty/seadexarr
+              tag: v1.1.0@sha256:c3866838f6c9902b4c211c6b26a65029051bb2de05a14713e4b218ec84914e24
+            command: ["/bin/sh", "-c", "cp /secret/config.yml /config/config.yml"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
         containers:
           app:
             image:
@@ -62,9 +79,10 @@ spec:
       config-file:
         type: secret
         name: seadexarr-secret
-        globalMounts:
-          - path: /config/config.yml
-            subPath: config.yml
-            readOnly: true
+        advancedMounts:
+          seadexarr:
+            config:
+              - path: /secret
+                readOnly: true
   driftDetection:
     mode: enabled
