@@ -49,6 +49,9 @@ spec:
             image:
               repository: ghcr.io/bbtufty/seadexarr
               tag: v1.1.0@sha256:c3866838f6c9902b4c211c6b26a65029051bb2de05a14713e4b218ec84914e24
+            # The mappings download (anibridge_v3_mappings.json) lands in the working
+            # directory; the image default (/app) is not writable for uid 1000.
+            workingDir: /config
             env:
               TZ: ${TIMEZONE}
               CONFIG_DIR: /config
