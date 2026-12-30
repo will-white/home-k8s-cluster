@@ -213,13 +213,13 @@ spec:
               continue: true
             - matchers:
                 - severity = "critical"
-              receiver: 'pushover-critical'
+              receiver: 'null'  # TEMP: Pushover quota spent until 2027-01-01; was 'pushover-critical'
               group_interval: 30m
               repeat_interval: 12h
               continue: false
             - matchers:
                 - severity = "warning"
-              receiver: 'pushover'
+              receiver: 'null'  # TEMP: Pushover quota spent until 2027-01-01; was 'pushover'
               continue: false
             # Drop everything else (info, none, etc.).
             - matchers:
