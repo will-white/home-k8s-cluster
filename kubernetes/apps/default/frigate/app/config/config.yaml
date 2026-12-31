@@ -29,27 +29,27 @@ snapshots:
   timestamp: true
   bounding_box: true
   retain:
-    default: 7
+    default: 30
 
 record:
   enabled: true
   # NOTE: top-level `record.retain` was removed in Frigate 0.14+.
   # Retention is configured per-category below.
-  # Rolling 24h of continuous footage for every camera; alert/detection
-  # clips are kept for 7 days on top of that.
+  # Rolling 14 days of continuous footage for every camera (~165 GB/day);
+  # alert/detection clips are kept for 30 days on top of that.
   continuous:
-    days: 1
+    days: 14
   alerts:
     # Detection can lag the actual event, so keep a generous lead-in.
     pre_capture: 15
     post_capture: 10
     retain:
-      days: 7
+      days: 30
   detections:
     pre_capture: 15
     post_capture: 10
     retain:
-      days: 7
+      days: 30
 
 objects:
   track: [person, dog, car]
