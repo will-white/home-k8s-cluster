@@ -19,6 +19,15 @@
 #     read, assume not gaming: a broken key must not throttle forever.
 #
 # Talks to qBittorrent on localhost (WebUI auth is bypassed for localhost).
+#
+# DNS: this container shares gluetun's network namespace, so the system resolver
+# is gluetun's DNS-over-TLS proxy (kept for torrent traffic, no DNS leaks). It
+# is a poor fit for the LAN-only `.internal` names: it timed out or returned
+# empty answers roughly every hour, which read as "plex unreachable" (upload
+# dropped to the streaming limit) or "opnsense unreachable" (gaming detection
+# skipped). The two LAN calls below therefore ask the LAN resolvers directly
+# (curl/c-ares `--dns-servers`); 192.168.5.0/24 is allowed past the VPN
+# kill-switch by gluetun's FIREWALL_OUTBOUND_SUBNETS. Torrent DNS is untouched.
 set -uo pipefail
 
 PLEX_URL=${PLEX_URL:-http://plex.internal:32400}
@@ -26,6 +35,7 @@ QBT_URL=${QBT_URL:-http://localhost:80}
 OPNSENSE_URL=${OPNSENSE_URL:-https://opnsense.internal:8443}
 OPNSENSE_API_KEY=${OPNSENSE_API_KEY:-}
 OPNSENSE_API_SECRET=${OPNSENSE_API_SECRET:-}
+LAN_DNS=${LAN_DNS:-192.168.5.2,192.168.5.1}   # AdGuard, then the router
 UP_LIMIT_IDLE=${UP_LIMIT_IDLE:-1048576}       # bytes/s
 UP_LIMIT_STREAMING=${UP_LIMIT_STREAMING:-204800}
 UP_LIMIT_GAMING=${UP_LIMIT_GAMING:-204800}
@@ -44,7 +54,7 @@ mkdir -p "$STATE"
 last_gaming=0
 
 opn() {
-  curl -fsS -m 10 -k -u "$OPNSENSE_API_KEY:$OPNSENSE_API_SECRET" "$@"
+  curl -fsS -m 10 -k --dns-servers "$LAN_DNS" -u "$OPNSENSE_API_KEY:$OPNSENSE_API_SECRET" "$@"
 }
 
 # Prints "<name> <pps> <threshold> <flow>" for the flow furthest over its
@@ -129,7 +139,7 @@ wan_backup() {
 while true; do
   wan_backup
 
-  if wan=$(curl -fsS -m 10 -H "X-Plex-Token: $PLEX_TOKEN" -H "Accept: application/json" \
+  if wan=$(curl -fsS -m 10 --dns-servers "$LAN_DNS" -H "X-Plex-Token: $PLEX_TOKEN" -H "Accept: application/json" \
       "$PLEX_URL/status/sessions" \
       | jq '[.MediaContainer.Metadata[]? | select(.Session.location == "wan")] | length'); then
     if [ "$wan" -gt 0 ]; then target=$UP_LIMIT_STREAMING; why="$wan remote stream(s)"
