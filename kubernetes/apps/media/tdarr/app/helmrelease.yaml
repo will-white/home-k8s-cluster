@@ -84,7 +84,7 @@ spec:
           exporter:
             image:
               repository: docker.io/homeylab/tdarr-exporter
-              tag: 3.1.0@sha256:c72fd0ecf4aa5207d4f609d09fbb6470bac9e4dc5d9524303cd7169f5751bf62
+              tag: 4.0.0@sha256:3c6377820d6c6191b7cbd2dc3d4c8433d187c6876b1216dcd99fd0f72980a551
             env:
               TDARR_URL: http://localhost:8265
               PROMETHEUS_PORT: &metricsPort 9090
