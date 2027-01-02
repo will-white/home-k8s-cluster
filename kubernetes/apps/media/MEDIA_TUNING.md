@@ -192,7 +192,8 @@ torrents and ~7 TB of downloads no longer in the library):
 regions have no PF). gluetun pushes the forwarded port into qBittorrent and
 binds it to `tun0` — see [helmrelease.yaml](qbittorrent/app/helmrelease.yaml).
 
-**Upload limit**: managed by the `upload-throttle` sidecar, not the WebUI. Every
+**Upload limit**: the sidecar is currently **disabled** (`enabled: false` in the
+HelmRelease), so the WebUI value applies. When enabled, it is managed by the `upload-throttle` sidecar, not the WebUI. Every
 20s it sets the global upload limit to the lowest that applies:
 - `UP_LIMIT_STREAMING` (200 KiB/s) while any **remote** (WAN) Plex stream runs;
 - `UP_LIMIT_GAMING` (200 KiB/s) while a `GAMING_HOSTS` device has a real-time
