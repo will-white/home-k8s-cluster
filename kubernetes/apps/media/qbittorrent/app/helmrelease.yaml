@@ -96,6 +96,8 @@ spec:
           # low while anyone streams remotely or games, higher otherwise. The
           # router's FQ-CoDel shaper can't prioritise inside the one VPN flow.
           upload-throttle:
+            # Off for now (uplink was upgraded). Set to true to restore.
+            enabled: false
             image:
               repository: docker.io/alpine/k8s
               tag: 1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
