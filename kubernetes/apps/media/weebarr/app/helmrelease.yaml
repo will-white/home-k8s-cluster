@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: ghcr.io/deepdaddyttv/weebarr
-              tag: 0.3.4@sha256:59b380f0e6d770d729425f0f931646aa6bd3e58d9c3751d341e620a6117814ef
+              tag: 0.4.0@sha256:28c5defcbdefea4d8c14928260839f23d334f70479ec4a682a262a664d289ed3
             env:
               TZ: ${TIMEZONE}
               WEEBARR_PUBLIC_URL: "https://weebarr.${SECRET_DOMAIN}"
